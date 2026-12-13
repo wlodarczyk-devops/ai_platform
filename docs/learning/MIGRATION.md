@@ -93,3 +93,24 @@ Direct dependencies remain pinned; transitive dependencies are not locked.
 The four timeout/cancellation tests remain excluded pending learner predictions.
 W01/W02 unaided explanations remain pending. No W03 implementation or paid
 infrastructure operations were performed during the split.
+
+## Completed cleanup
+
+- `ai_platform` is private, with `main` published and W01–W28 tracked as #1–#28.
+- `vllm_eks` rollback commit `b4a582d` reverts the effects of learning PRs #53/#54.
+  Its file tree was compared to pre-learning commit `8ad1378` and is identical.
+- Former learning issues #25–#52 and remote learning branches were deleted.
+  The eight infrastructure issues and open infrastructure PRs #19/#21 remain.
+- Merged learning PRs #53/#54 remain as GitHub history; GitHub has no PR deletion
+  operation. No commit history was rewritten in the infrastructure repository.
+- The old local learning files/environment were archived outside both repositories;
+  the original infrastructure checkout was synchronized with the rollback.
+  Its pre-existing untracked AGENTS.md was preserved.
+- After the old package was removed from its original location, an installed-package
+  import/JSON round-trip smoke check passed from `/private/tmp`, resolving the module
+  to this repository's `src/ai_platform_api/domain.py`.
+
+The active application checkout is
+`/Users/koxu/Desktop/Learning/ML_path/ai_platform`. Continue future learning work here.
+W01/W02 understanding and the four prediction-gated tests remain pending; W03
+has not been implemented by this migration.

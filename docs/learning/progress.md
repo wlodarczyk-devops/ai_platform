@@ -87,3 +87,7 @@ and [W02 #2](https://github.com/wlodarczyk-devops/ai_platform/issues/2).
 - Source/tests match the original package; no Terraform or AWS state imported.
 - See [migration evidence](MIGRATION.md). Timeout/cancellation predictions and
   unaided explanations remain pending. W03 is not started.
+- Split completion: private main pushed; old weekly issues/learning branches
+  removed; infrastructure restored by `vllm_eks` commit `b4a582d`. Infrastructure
+  issues/PRs preserved; merged PR history retained. Installed-package smoke check
+  passed from outside the repository after removing the old package location.
