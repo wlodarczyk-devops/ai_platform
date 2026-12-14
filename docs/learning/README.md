@@ -1,8 +1,8 @@
 # Weekly learning issues
 
 The 28-week AI/ML platform plan is tracked in this private repository. See
-[progress](progress.md) for demonstrated results and pending gates. W01 and W02
-remain partial; W03 and later are planned.
+[progress](progress.md) for demonstrated results and pending gates. W01–W03
+remain partial; W04 and later are planned.
 
 | Week | Focus | Tracking issue |
 | --- | --- | --- |

@@ -1,0 +1,613 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AI Platform workload API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/v1/workloads": {
+      "post": {
+        "summary": "Create Workload",
+        "operationId": "create_workload_v1_workloads_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/InferenceSpec"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TrainingSpec"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "type",
+                  "mapping": {
+                    "inference": "#/components/schemas/InferenceSpec",
+                    "training": "#/components/schemas/TrainingSpec"
+                  }
+                },
+                "title": "Spec"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or execution backend unavailable"
+          },
+          "409": {
+            "description": "Idempotency key reused with a different payload"
+          },
+          "422": {
+            "description": "Invalid workload input or policy denial"
+          }
+        }
+      },
+      "get": {
+        "summary": "List Workloads",
+        "operationId": "list_workloads_v1_workloads_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadPage"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or execution backend unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workloads/{workload_id}": {
+      "get": {
+        "summary": "Get Workload",
+        "operationId": "get_workload_v1_workloads__workload_id__get",
+        "parameters": [
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workload Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or execution backend unavailable"
+          },
+          "404": {
+            "description": "Workload not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancel Workload",
+        "operationId": "cancel_workload_v1_workloads__workload_id__delete",
+        "parameters": [
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workload Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or execution backend unavailable"
+          },
+          "404": {
+            "description": "Workload not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workloads/{workload_id}/logs": {
+      "get": {
+        "summary": "Get Logs",
+        "operationId": "get_logs_v1_workloads__workload_id__logs_get",
+        "parameters": [
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workload Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogPage"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or execution backend unavailable"
+          },
+          "404": {
+            "description": "Workload not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DatasetRef": {
+        "properties": {
+          "uri": {
+            "type": "string",
+            "title": "Uri"
+          },
+          "manifest_uri": {
+            "type": "string",
+            "title": "Manifest Uri"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "parquet",
+              "csv",
+              "jsonl"
+            ],
+            "title": "Format"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uri",
+          "manifest_uri",
+          "format",
+          "version"
+        ],
+        "title": "DatasetRef",
+        "description": "Point to dataset files and their manifest, rather than loading the data."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InferenceSpec": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "inference",
+            "title": "Type"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "namespace": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Namespace"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model"
+          },
+          "task": {
+            "type": "string",
+            "enum": [
+              "generation",
+              "classification"
+            ],
+            "title": "Task",
+            "default": "generation"
+          },
+          "resources": {
+            "$ref": "#/components/schemas/ResourceRequest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "name",
+          "namespace",
+          "model"
+        ],
+        "title": "InferenceSpec",
+        "description": "Request a model deployment for generation or classification."
+      },
+      "LogPage": {
+        "properties": {
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "next_offset"
+        ],
+        "title": "LogPage"
+      },
+      "ResourceRequest": {
+        "properties": {
+          "gpu": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Gpu",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ResourceRequest",
+        "description": "Requested GPU count; zero means this request does not need a GPU."
+      },
+      "TrainingSpec": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "training",
+            "title": "Type"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "namespace": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Namespace"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model"
+          },
+          "recipe": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Recipe"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetRef"
+          },
+          "resources": {
+            "$ref": "#/components/schemas/ResourceRequest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "name",
+          "namespace",
+          "model",
+          "recipe",
+          "dataset"
+        ],
+        "title": "TrainingSpec",
+        "description": "Request training using a named recipe and a versioned dataset reference."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WorkloadPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "WorkloadPage"
+      },
+      "WorkloadState": {
+        "type": "string",
+        "enum": [
+          "ACCEPTED",
+          "QUEUED",
+          "STARTING",
+          "RUNNING",
+          "READY",
+          "SUCCEEDED",
+          "FAILED",
+          "CANCELLED"
+        ],
+        "title": "WorkloadState",
+        "description": "Allowed status names; transitions between them are not implemented yet."
+      },
+      "WorkloadView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "spec": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InferenceSpec"
+              },
+              {
+                "$ref": "#/components/schemas/TrainingSpec"
+              }
+            ],
+            "title": "Spec",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "inference": "#/components/schemas/InferenceSpec",
+                "training": "#/components/schemas/TrainingSpec"
+              }
+            }
+          },
+          "state": {
+            "$ref": "#/components/schemas/WorkloadState",
+            "default": "ACCEPTED"
+          },
+          "cancel_requested": {
+            "type": "boolean",
+            "title": "Cancel Requested"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spec",
+          "cancel_requested",
+          "error"
+        ],
+        "title": "WorkloadView"
+      }
+    }
+  }
+}
