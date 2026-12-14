@@ -6,22 +6,28 @@ inference applications, follow workload status, and retrieve versioned artifacts
 
 ## Current state
 
-This repository contains the W01 and W02 local Python implementation:
+This repository contains the W01/W02 labs and the W03 management service:
 
 - Typed inference/training specifications, workload identity and state, dataset
   references, and pure checks against trusted platform policy.
 - An async workload poller with a concurrency limit and per-workload deadline.
 - An HTTPX status adapter with bounded retries and backoff/jitter for transient
   failures, plus simulated-response tests and an I/O timing example.
+- A simple PostgreSQL connection, direct SQL example, and FastAPI management API
+  with persistent idempotency, cancellation and recovery. The application always
+  uses the configured PostgreSQL and Kubernetes stack; tests mock external calls. See the [W03 guide](docs/W03.md).
 
 W01 and W02 are **partial**: code checks pass, but the unaided explanations remain
 pending. Four W02 timeout/cancellation tests are deliberately unrun until the
 learner predicts their outcomes. See [progress](docs/learning/progress.md) for
 commands, observations, and limitations.
 
-There is no FastAPI server, database, reconciler, SDK/CLI, or live Kubernetes
-adapter yet. W03 is the next implementation milestone after the remaining
-learning checks. This is not a production-ready platform.
+For W03, assume another team provides the PostgreSQL database and table. Connection
+details come from local environment variables. API behavior is tested with a
+file-backed SQLite fixture and mocked Kubernetes calls. No live RDS or cluster connection has been verified. Schema
+provisioning is external; there are no migrations, authentication or gateway.
+W03 remains partial pending live verification and an understanding review. This is not a
+production-ready platform.
 
 ## Repository structure
 
@@ -37,7 +43,22 @@ AGENTS.md               Instructions for coding agents
 
 ## Local development
 
-Use Python 3.15 or later. These labs need no AWS credentials, cluster, or GPU.
+Configure `.env` from `.env.example`, then start the application:
+
+```bash
+.venv/bin/fastapi run --host 127.0.0.1 --port 8000
+```
+
+`.env` loads automatically. The configured database/schema, Kubernetes context,
+namespace and image are used directly. There is no simulated execution mode.
+FastAPI CLI uses Uvicorn internally; no separate server setup is required.
+
+For the long-running API and HTTP examples, use [run_local.md](docs/run_local.md).
+The [application walkthrough](docs/application_walkthrough.md) explains startup,
+imports and request flow; the [W03/W04 review](docs/W04-plan.md) records next steps.
+
+Use Python 3.15 or later. The W01/W02 labs and tests need no live cluster or GPU. Running the application
+requires the configured PostgreSQL and Kubernetes credentials.
 
 ```bash
 python3.15 -m venv .venv
@@ -51,6 +72,10 @@ Before running the four excluded cases, follow the
 [W02 prediction/run sequence](docs/learning/W02.md). Run each case only after its
 prediction; then run the full suite. Recorded timing measurements use simulated
 I/O and do not measure Kubernetes or GPU performance.
+
+For W03 configuration, the assumed existing table and a chronological explanation
+of every database operation, follow the [database walkthrough](docs/database.md). The example
+runs only when invoked explicitly and deletes only its own demonstration row.
 
 ## Intended architecture
 

@@ -91,3 +91,34 @@ and [W02 #2](https://github.com/wlodarczyk-devops/ai_platform/issues/2).
   removed; infrastructure restored by `vllm_eks` commit `b4a582d`. Infrastructure
   issues/PRs preserved; merged PR history retained. Installed-package smoke check
   passed from outside the repository after removing the old package location.
+
+## W03 — API/Kubernetes retained, database connection simplified
+
+- Status: partial — local checks pass; live verification/understanding pending.
+- Date: 2026-12-13.
+- Tracking: [#3](https://github.com/wlodarczyk-devops/ai_platform/issues/3).
+- Corrected scope: simplify only connection setup; restore API, Kubernetes adapter,
+  idempotent submission, cancellation and recovery. Schema is preconfigured by
+  another team; no migrations or runtime DDL. No live RDS/cluster connections.
+- Fixed exact Pylance tuple/dict mismatch with Connection[DictRow].connect.
+  Pyright 1.1.414 reproduced two errors before; zero errors afterward.
+- Database connection reads three environment variables; table mappings are
+  separate. Direct psycopg example and SQLAlchemy API use appropriate row formats.
+- Checks: 130 passed, 4 deselected, 1 warning in 0.86s; mypy clean for 13 files;
+  pip check clean; OpenAPI regenerated. SQLite API fixtures and mocked SDK/driver.
+- Evidence: [W03](W03.md); guides: [service](../W03.md), [database](../database.md).
+- Next: explain API flow and retry/recovery, then acceptance review. W02 prediction
+  gates remain pending. No W04 work started or code pushed.
+- 2026-12-14: fixed lifespan AsyncGenerator annotation; Pyright deprecation check
+  changed from one warning to none. Selective suite: 130 passed, 4 deselected in
+  0.98s (one separate TestClient warning); mypy clean for 13 files. Added operating
+  commands, import/execution walkthrough and W04 analysis. No W04 implementation
+  or live infrastructure execution.
+
+- 2026-12-14 simplification: standard module-level FastAPI app and fastapi run CLI.
+  Removed fake execution, backend selector, generic adapter Protocol and runtime
+  factory. Service always builds configured PostgreSQL/Kubernetes clients. Plain
+  policy variables replace JSON config; .env loads on startup.
+- Latest verification: 132 passed, 4 deselected in 0.87s; mypy clean for 11 source
+  files; targeted Pyright 0 errors/warnings; pip check clean; CLI dispatch tested
+  with launch intercepted. Tests mock external calls; no live stack verification.

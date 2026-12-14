@@ -11,4 +11,5 @@ dist/
 # Local configuration and reference material
 .env
 .env.*
+!.env.example
 /LEARNING_ROADMAP.html
