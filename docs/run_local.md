@@ -18,8 +18,16 @@ setting. Existing exported environment values take precedence over `.env`.
 
 The app loads `.env` automatically at startup. Remove the obsolete WORKLOAD_BACKEND
 and WORKLOAD_POLICY_JSON settings from older local files; they are no longer used.
-No database/table/namespace provisioning runs. Confirm the preconfigured database
-matches [the table contract](W03.md).
+No database/table/namespace provisioning runs at startup. If the table does not
+exist yet, apply the DDL once (safe to re-run; it never alters an existing table):
+
+```bash
+set -a; . ./.env; set +a
+psql "$DATABASE_URL" -U "$DATABASE_USER" -f schema.sql
+```
+
+Otherwise confirm the preconfigured database matches [the table contract](W03.md).
+If a setting is missing, startup stops with one error listing every missing name.
 
 ## Start the server
 

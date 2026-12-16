@@ -155,12 +155,13 @@ def test_explicit_connection_uses_isolated_configuration(monkeypatch):
     api_client = MagicMock()
     monkeypatch.setattr("ai_platform_api.kubernetes_adapter.config.load_kube_config", load)
     monkeypatch.setattr(client, "ApiClient", api_client)
-    monkeypatch.setenv("KUBECONFIG", "/test/config")
-    monkeypatch.setenv("KUBE_CONTEXT", "test-context")
-    monkeypatch.setenv("WORKLOAD_IMAGE", "trusted-image:test")
-    backend = KubernetesAdapter.from_env()
+    settings = SimpleNamespace(kubeconfig="/test/config", kube_context="test-context",
+                               workload_image="trusted-image:test")
+    backend = KubernetesAdapter.from_settings(settings)
     assert load.call_args.kwargs["config_file"] == "/test/config"
     assert load.call_args.kwargs["context"] == "test-context"
     assert load.call_args.kwargs["client_configuration"] is api_client.call_args.args[0]
+    assert api_client.call_args.args[0].retries == 0
+    assert backend.image == "trusted-image:test"
     backend.close()
     api_client.return_value.close.assert_called_once()

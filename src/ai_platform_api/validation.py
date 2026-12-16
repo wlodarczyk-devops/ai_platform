@@ -1,8 +1,23 @@
-"""Pure checks against policy supplied by trusted platform configuration."""
+"""Decide whether a well-formed spec is *allowed* on this platform.
 
+domain.py answers "is this a valid workload?" (shape and types). This module
+answers "may this caller run it here?" using trusted platform configuration that
+clients never supply: allowed models, namespaces, dataset buckets and GPU limits.
+
+The function is *pure*: no I/O, no clock, no globals. The same spec and policy
+always give the same answer, which makes it trivial to unit-test and safe to call
+before anything is written to the database.
+"""
+
+# @dataclass(frozen=True) gives an immutable value object. It is a plain dataclass,
+# not a Pydantic model: policy comes from our own configuration (config.py), not
+# from untrusted input, so it needs no input validation.
 from dataclasses import dataclass
+
+# Re-parse the (already shape-validated) S3 URI to compare bucket and key prefix.
 from urllib.parse import urlsplit
 
+# TrainingSpec is needed for the isinstance() check: only training has datasets.
 from ai_platform_api.domain import TrainingSpec, WorkloadSpec
 
 
@@ -10,8 +25,8 @@ from ai_platform_api.domain import TrainingSpec, WorkloadSpec
 class WorkloadPolicy:
     """Trusted configuration, supplied by the platform rather than the client.
 
-    A dataclass stores these values without Pydantic input validation. frozen=True
-    prevents field reassignment; frozensets and tuples keep these collections fixed.
+    frozen=True prevents field reassignment; frozensets and tuples keep the
+    collections themselves fixed as well.
     """
 
     max_gpu: int

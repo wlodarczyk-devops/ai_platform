@@ -122,3 +122,17 @@ and [W02 #2](https://github.com/wlodarczyk-devops/ai_platform/issues/2).
 - Latest verification: 132 passed, 4 deselected in 0.87s; mypy clean for 11 source
   files; targeted Pyright 0 errors/warnings; pip check clean; CLI dispatch tested
   with launch intercepted. Tests mock external calls; no live stack verification.
+
+- 2026-12-14 quality pass (branch `claude/improv`): added `config.py` (one frozen
+  Settings read from `.env`/environment; all missing names reported together;
+  password hidden from repr). `database.py` now only builds the engine. Moved the
+  raw psycopg lesson to `examples/database_walkthrough.py` and the W02 poller/HTTP
+  adapter/timing/tests to `labs/w02_async/`. Kubernetes calls share one timeout +
+  error translation path whose messages include the HTTP status. Service and API
+  log state changes and failures; database errors are logged server-side. Log reads
+  no longer take a row lock. ORM `spec` binds as JSONB on PostgreSQL; added
+  `schema.sql` and a (tenant, created_at, id) index. Deep library/import comments
+  added to every source file. W01 domain/policy logic unchanged.
+- Verification: 136 passed, 4 deselected; mypy clean for 15 files (src, examples,
+  labs). Timing: limit 1 -> 0.6125s, limit 4 -> 0.1537s. OpenAPI re-exported
+  (descriptions only). No live PostgreSQL/Kubernetes run; W02 gated tests unrun.

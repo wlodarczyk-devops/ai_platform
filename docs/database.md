@@ -7,22 +7,21 @@ migrations are owned externally. W01/W02 code is unchanged.
 
 ## Files to read
 
-1. `src/ai_platform_api/database.py`: connection and five plain SQL functions.
-2. `examples/database_walkthrough.py`: invokes those functions in order.
-3. `tests/test_database.py`: checks configuration, parameter binding and result
-   conversion with mocks, without contacting a database.
+1. `examples/database_walkthrough.py`: the connection, five plain SQL functions,
+   and `main`, which invokes them in order. Self-contained; not imported by the app.
+2. `examples/test_database_walkthrough.py`: checks configuration, parameter binding
+   and result conversion with mocks, without contacting a database.
+3. `schema.sql`: the table the example (and the API) expects.
 
 ## Configuration and existing table
 
 Connection settings are local environment variables. `.env.example` contains
-placeholders; `.env` is ignored and is not loaded automatically.
+placeholders; `.env` is ignored by git. The example's `main` loads `.env` from the
+current directory; exported variables take precedence.
 
 ```bash
 cp .env.example .env
 # Edit .env using the values supplied by the database team.
-set -a
-. ./.env
-set +a
 ```
 
 Keep username/password in `DATABASE_USER` and `DATABASE_PASSWORD`, separate from
@@ -61,7 +60,7 @@ successful completion. This example has not been run against a live database.
 
 Imports make the existing domain models, database driver and functions available.
 Function definitions are loaded into memory, but their bodies do not run yet.
-Importing `database.py` does not read credentials or open a connection. Keeping
+Importing `database_walkthrough.py` does not read credentials or open a connection. Keeping
 network work inside an explicit function makes the import predictable.
 
 ### 2. The script calls main
@@ -93,8 +92,9 @@ returns dictionary rows. The `psycopg.connect` alias defaults to tuple rows in t
 installed typing declarations, which caused the reported return-type mismatch.
 The return annotation documents the same row type. No type error is suppressed.
 
-The API loads .env at startup and uses `create_database_engine()`, which reads the same three database variables and
-lets SQLAlchemy manage its own connections with ordinary tuple rows. An engine
+The API reads the same three database variables once through `config.Settings`
+and passes them to `create_database_engine(settings)`, which lets SQLAlchemy manage
+its own connections with ordinary tuple rows. An engine
 is a connection-pool manager; creating it does not connect. `models.py` holds the
 existing-table mapping, keeping it outside the connection setup.
 

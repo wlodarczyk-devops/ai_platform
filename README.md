@@ -10,12 +10,12 @@ This repository contains the W01/W02 labs and the W03 management service:
 
 - Typed inference/training specifications, workload identity and state, dataset
   references, and pure checks against trusted platform policy.
-- An async workload poller with a concurrency limit and per-workload deadline.
-- An HTTPX status adapter with bounded retries and backoff/jitter for transient
-  failures, plus simulated-response tests and an I/O timing example.
-- A simple PostgreSQL connection, direct SQL example, and FastAPI management API
-  with persistent idempotency, cancellation and recovery. The application always
-  uses the configured PostgreSQL and Kubernetes stack; tests mock external calls. See the [W03 guide](docs/W03.md).
+- W02 async labs (bounded poller, HTTPX retry adapter, timing example) in
+  `labs/w02_async/`, outside the application package.
+- A FastAPI management API with persistent idempotency, cancellation and recovery,
+  backed by PostgreSQL (SQLAlchemy) and Kubernetes. The application always uses
+  the configured PostgreSQL and Kubernetes stack; tests mock external calls. See
+  the [W03 guide](docs/W03.md). A raw-psycopg SQL lesson lives in `examples/`.
 
 W01 and W02 are **partial**: code checks pass, but the unaided explanations remain
 pending. Four W02 timeout/cancellation tests are deliberately unrun until the
@@ -24,17 +24,19 @@ commands, observations, and limitations.
 
 For W03, assume another team provides the PostgreSQL database and table. Connection
 details come from local environment variables. API behavior is tested with a
-file-backed SQLite fixture and mocked Kubernetes calls. No live RDS or cluster connection has been verified. Schema
-provisioning is external; there are no migrations, authentication or gateway.
+file-backed SQLite fixture and mocked Kubernetes calls. No live RDS or cluster connection has been verified.
+`schema.sql` holds the table DDL to apply once; there are no migrations, authentication or gateway.
 W03 remains partial pending live verification and an understanding review. This is not a
 production-ready platform.
 
 ## Repository structure
 
 ```text
-src/ai_platform_api/     Workload models, trusted policy checks, async adapters
-tests/                  Domain and concurrency tests
-examples/               Local experiments
+src/ai_platform_api/     The application: config, domain, policy, SQL, Kubernetes, service, API
+tests/                  Application tests (SQLite fixture, mocked Kubernetes)
+examples/               Raw psycopg SQL lesson and the OpenAPI export script
+labs/w02_async/         W02 async labs and their tests (not used by the application)
+schema.sql              PostgreSQL DDL for the workloads table
 docs/learning/          Weekly issues, evidence, and progress
 pyproject.toml          Package metadata, dependencies, and tool configuration
 GLOSSARY.md             Shared workload language
@@ -65,7 +67,7 @@ python3.15 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
 .venv/bin/python -m pytest -q -k 'not timeout and not cancellation'
 .venv/bin/python -m mypy
-.venv/bin/python examples/poll_timing.py
+.venv/bin/python labs/w02_async/poll_timing.py
 ```
 
 Before running the four excluded cases, follow the

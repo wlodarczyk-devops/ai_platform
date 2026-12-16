@@ -1,16 +1,20 @@
-"""Check connection configuration and SQL parameters without a live database."""
+"""Check the raw psycopg lesson without a live database: connection arguments,
+parameterised SQL and row conversion are verified against mocks.
+
+examples/ has no __init__.py, so pytest puts it on sys.path and the lesson
+imports by its plain module name.
+"""
 
 from unittest.mock import MagicMock
 
 import pytest
 from psycopg.rows import dict_row
-from sqlalchemy import event
 
-from ai_platform_api.database import (
-    connect_database, create_database_engine, create_workload, delete_workload, get_workload,
+from ai_platform_api.domain import InferenceSpec, Workload, WorkloadState
+from database_walkthrough import (
+    connect_database, create_workload, delete_workload, get_workload,
     list_workloads, update_workload_state,
 )
-from ai_platform_api.domain import InferenceSpec, Workload, WorkloadState
 
 
 @pytest.fixture
@@ -22,7 +26,7 @@ def workload():
 
 def test_connection_uses_separate_environment_credentials(monkeypatch):
     connect = MagicMock()
-    monkeypatch.setattr("ai_platform_api.database.Connection.connect", connect)
+    monkeypatch.setattr("database_walkthrough.Connection.connect", connect)
     monkeypatch.setenv("DATABASE_URL", "postgresql://db.example/ai_platform?sslmode=require")
     monkeypatch.setenv("DATABASE_USER", "example-user")
     monkeypatch.setenv("DATABASE_PASSWORD", "password-with-@:/characters")
@@ -48,33 +52,6 @@ def test_create_keeps_values_out_of_sql(workload):
     assert parameters[1].obj == workload.spec.model_dump(mode="json")
     assert parameters[2] == "ACCEPTED"
     connection.commit.assert_not_called()
-
-
-def test_api_engine_passes_correct_driver_arguments_without_connecting(monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", "postgresql://db.example/ai_platform?sslmode=require")
-    monkeypatch.setenv("DATABASE_USER", "example-user")
-    monkeypatch.setenv("DATABASE_PASSWORD", "password-with-@:/characters")
-    engine = create_database_engine()
-    captured = {}
-
-    def intercept(dialect, record, args, kwargs):
-        captured.update(kwargs)
-        assert args == []  # No duplicate positional conninfo argument.
-        raise RuntimeError("Stopped before driver connection")
-
-    event.listen(engine, "do_connect", intercept)
-    try:
-        with pytest.raises(RuntimeError, match="Stopped before driver connection"):
-            engine.connect()
-    finally:
-        engine.dispose()
-    assert captured["host"] == "db.example"
-    assert captured["dbname"] == "ai_platform"
-    assert captured["user"] == "example-user"
-    assert captured["password"] == "password-with-@:/characters"
-    assert captured["sslmode"] == "require"
-    assert captured["connect_timeout"] == 5
-    assert "row_factory" not in captured  # SQLAlchemy expects ordinary tuple rows.
 
 
 def test_get_rebuilds_typed_workload(workload):
