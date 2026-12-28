@@ -9,8 +9,10 @@ import httpx
 import pytest
 
 from ai_platform_api.domain import WorkloadState
-from ai_platform_api.http_adapter import get_workload_state
-from ai_platform_api.poller import poll_workloads
+# This lab folder has no __init__.py, so pytest puts it on sys.path and its
+# modules import by plain name.
+from http_adapter import get_workload_state
+from poller import poll_workloads
 
 
 @pytest.mark.parametrize("limit", [1, 2, 4])
@@ -70,7 +72,7 @@ def test_transient_status_retry(code, monkeypatch):
         delay_ranges.append((low, high))
         return 0  # Record the proposed wait without slowing the test down.
 
-    monkeypatch.setattr("ai_platform_api.http_adapter.random.uniform", choose_delay)
+    monkeypatch.setattr("http_adapter.random.uniform", choose_delay)
 
     async def handler(request):
         nonlocal attempts
@@ -239,7 +241,7 @@ def test_cancellation_during_retry_backoff(monkeypatch):
             backing_off.set()
             return 60.0  # Parent cancels the real sleep as soon as it starts.
 
-        monkeypatch.setattr("ai_platform_api.http_adapter.random.uniform", long_delay)
+        monkeypatch.setattr("http_adapter.random.uniform", long_delay)
 
         async def handler(request):
             nonlocal attempts

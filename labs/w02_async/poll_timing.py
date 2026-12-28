@@ -1,10 +1,11 @@
-"""Run from the repository root: .venv/bin/python examples/poll_timing.py."""
+"""Run from the repository root: .venv/bin/python labs/w02_async/poll_timing.py."""
 
 import asyncio
 from time import perf_counter
 
 from ai_platform_api.domain import WorkloadState
-from ai_platform_api.poller import poll_workloads
+# Python puts this script's own folder on sys.path, so the sibling module imports by name.
+from poller import poll_workloads
 
 
 async def simulated_status(workload_id: str) -> WorkloadState:

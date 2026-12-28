@@ -8,6 +8,7 @@
     "/v1/workloads": {
       "post": {
         "summary": "Create Workload",
+        "description": "Store intent, answer 202 Accepted immediately, then submit to Kubernetes.",
         "operationId": "create_workload_v1_workloads_post",
         "parameters": [
           {
@@ -171,6 +172,7 @@
       },
       "delete": {
         "summary": "Cancel Workload",
+        "description": "Store cancellation intent, answer 202, then delete from Kubernetes.",
         "operationId": "cancel_workload_v1_workloads__workload_id__delete",
         "parameters": [
           {
@@ -552,7 +554,7 @@
           "CANCELLED"
         ],
         "title": "WorkloadState",
-        "description": "Allowed status names; transitions between them are not implemented yet."
+        "description": "Lifecycle states. Kubernetes observations are mapped onto these names."
       },
       "WorkloadView": {
         "properties": {
@@ -606,7 +608,8 @@
           "cancel_requested",
           "error"
         ],
-        "title": "WorkloadView"
+        "title": "WorkloadView",
+        "description": "A workload with its cancellation flag and last backend error."
       }
     }
   }

@@ -12,13 +12,14 @@ does not replace the underlying HTTP server.
 
 ## 2. Build the real dependencies
 
-FastAPI enters lifespan, which calls WorkloadService.from_env. This loads `.env`,
-reads the plain configuration values, constructs trusted policy, prepares the
-SQLAlchemy engine, and loads the configured Kubernetes context. The service is
+FastAPI enters lifespan, which configures logging and calls WorkloadService.from_env.
+That calls `config.Settings.from_env()`, which loads `.env`, checks every required
+variable at once and returns one frozen Settings object. From it the service builds
+trusted policy, the SQLAlchemy engine, and the configured Kubernetes client. The service is
 stored on app.state. There are no calls to a simulated implementation.
 
 Creating the SQL engine does not create tables or issue SQL. The database and
-schema must already exist. Kubeconfig is loaded from the explicit path/context;
+table must already exist (`schema.sql` is the DDL). Kubeconfig is loaded from the explicit path/context;
 actual SDK operations contact the selected cluster when invoked.
 
 ## 3. Handle a request
@@ -68,12 +69,14 @@ handlers and background tasks run in FastAPI/Starlette's thread pool.
 | UUID / Pydantic models | Parses IDs and validates/serializes workload data |
 | BackgroundTasks | Runs submission after the response, within the API process |
 | JSONResponse / application error classes | Maps failures to HTTP responses |
-| load_dotenv / os | Loads local configuration and reads environment values |
+| load_dotenv / os / dataclass (config.py) | Loads local configuration once into a frozen Settings object |
+| logging | Server-side record of state changes and backend/database failures |
 | SQLAlchemy Engine / Session / mappings | Manages pooled connections, transactions and existing rows |
-| psycopg Connection / DictRow / Jsonb | Direct SQL lesson with explicit row and JSON conversion |
+| psycopg Connection / DictRow / Jsonb | Direct SQL lesson in `examples/` only, with explicit row and JSON conversion |
 | Kubernetes SDK client / config | Builds typed requests and uses the configured cluster |
 | hashlib / json | Computes deterministic spec digests for ownership checks |
 
-There is one production execution path: FastAPI -> service -> PostgreSQL and
+Each source file's docstring and import comments explain these libraries in more
+depth. There is one production execution path: FastAPI -> service -> PostgreSQL and
 Kubernetes. Test mocks are confined to tests; they are not application adapters.
 Run commands: [run_local.md](run_local.md). Schema/API contract: [W03.md](W03.md).

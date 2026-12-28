@@ -1,20 +1,54 @@
-"""Describe workload requests and records without calling AWS or Kubernetes.
+"""Describe what a workload *is*, with no database, HTTP or Kubernetes code.
 
-Pydantic checks input structure here. Platform permissions are checked separately
-by validate_policy in validation.py.
+How Pydantic works here
+-----------------------
+Each class below subclasses ``pydantic.BaseModel``. The annotated attributes are
+*fields*. When an instance is built, either ``InferenceSpec(name=...)`` or
+``InferenceSpec.model_validate(json_dict)``, Pydantic's compiled core:
+
+1. checks every field against its type and constraints (``Field(min_length=1)``),
+2. converts compatible input where allowed (e.g. a UUID string -> ``uuid.UUID``),
+3. runs custom ``@field_validator`` functions,
+4. collects *all* problems and raises one ``ValidationError`` listing them.
+
+FastAPI calls the same machinery for request bodies, which is why a bad POST
+returns 422 with a per-field error list without any code of ours running.
+``model_dump(mode="json")`` goes the other way: model -> JSON-safe dict, used to
+store specs in PostgreSQL.
+
+What this module deliberately does NOT decide
+---------------------------------------------
+Whether a *valid* request is *allowed* (which models, namespaces, buckets, GPUs)
+is platform policy, checked in validation.py. Shape here, permission there.
 """
 
+# StrEnum members are real strings: WorkloadState.RUNNING == "RUNNING" is True, so
+# they can be written to a text column or JSON without conversion.
 from enum import StrEnum
+
+# Literal["a", "b"] restricts a field to exactly those values.
 from typing import Literal
+
+# urlsplit("s3://bucket/key") -> scheme="s3", netloc="bucket", path="/key".
 from urllib.parse import urlsplit
+
+# UUID is the type; uuid4() generates a random 122-bit identifier.
 from uuid import UUID, uuid4
 
+# BaseModel  - base class that provides validation and serialisation.
+# ConfigDict - typed dictionary of model-wide options.
+# Field      - per-field constraints and defaults.
+# field_validator - decorator registering a custom check for named fields.
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class DomainModel(BaseModel):
     """Shared rules: reject unknown fields and prevent changes after validation."""
 
+    # extra="forbid": an unexpected key such as "allowed_models" in a request is an
+    #   error, not silently ignored. Clients cannot smuggle in policy fields.
+    # frozen=True: instances are immutable (and hashable). Once validated, a spec
+    #   cannot be modified into an invalid state later.
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
@@ -58,6 +92,8 @@ class DatasetRef(DomainModel):
 class InferenceSpec(DomainModel):
     """Request a model deployment for generation or classification."""
 
+    # The discriminator: the literal value tells Pydantic/FastAPI which spec class
+    # to build for an incoming JSON object (see Workload.spec below).
     type: Literal["inference"]
     name: str = Field(min_length=1)
     namespace: str = Field(min_length=1)
@@ -84,16 +120,21 @@ WorkloadSpec = InferenceSpec | TrainingSpec
 
 
 class WorkloadState(StrEnum):
-    """Allowed status names; transitions between them are not implemented yet."""
+    """Lifecycle states. Kubernetes observations are mapped onto these names."""
 
-    ACCEPTED = "ACCEPTED"
-    QUEUED = "QUEUED"
-    STARTING = "STARTING"
-    RUNNING = "RUNNING"
-    READY = "READY"
-    SUCCEEDED = "SUCCEEDED"
-    FAILED = "FAILED"
-    CANCELLED = "CANCELLED"
+    ACCEPTED = "ACCEPTED"  # Intent stored in PostgreSQL; nothing in Kubernetes yet.
+    QUEUED = "QUEUED"  # Job object exists; no pod running yet.
+    STARTING = "STARTING"  # Deployment exists; no replica ready yet.
+    RUNNING = "RUNNING"  # Job has an active pod.
+    READY = "READY"  # Deployment has at least one ready replica.
+    SUCCEEDED = "SUCCEEDED"  # Job finished successfully.
+    FAILED = "FAILED"  # Job failed, or the backend object disappeared unexpectedly.
+    CANCELLED = "CANCELLED"  # Cancellation requested and the backend object is gone.
+
+
+# States that never change again. The service skips them when processing, and
+# recovery never selects them. frozenset: immutable, with fast `in` checks.
+TERMINAL_STATES = frozenset({WorkloadState.SUCCEEDED, WorkloadState.FAILED, WorkloadState.CANCELLED})
 
 
 class Workload(DomainModel):
@@ -101,7 +142,9 @@ class Workload(DomainModel):
 
     # Call uuid4 for each new record when an ID is not supplied.
     id: UUID = Field(default_factory=uuid4)
-    # Inspect spec.type to choose InferenceSpec or TrainingSpec when parsing data.
+    # discriminator="type": read spec["type"] first, then validate against only
+    # the matching class. Errors are clearer and parsing is faster than trying
+    # each member of the union in turn.
     spec: WorkloadSpec = Field(discriminator="type")
     # This default labels a local record; constructing it does not submit a job.
     state: WorkloadState = WorkloadState.ACCEPTED

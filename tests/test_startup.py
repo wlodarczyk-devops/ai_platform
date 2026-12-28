@@ -9,6 +9,7 @@ from sqlalchemy import Engine, create_engine
 from typer.testing import CliRunner
 
 from ai_platform_api.api import app
+from ai_platform_api.config import Settings
 from ai_platform_api.kubernetes_adapter import KubernetesAdapter
 from ai_platform_api.service import WorkloadService
 
@@ -36,30 +37,29 @@ def test_fastapi_run_finds_project_entrypoint_without_starting_services(monkeypa
     assert options["reload"] is False
 
 
-def test_configuration_always_uses_kubernetes_and_plain_environment_values(monkeypatch):
-    load = MagicMock()
-    monkeypatch.setattr("ai_platform_api.service.load_dotenv", load)
+def test_service_builds_real_clients_from_settings_without_connecting(monkeypatch):
     kubernetes = MagicMock(spec=KubernetesAdapter)
     connect = MagicMock(return_value=kubernetes)
-    monkeypatch.setattr(KubernetesAdapter, "from_env", connect)
-    monkeypatch.setattr("ai_platform_api.service.create_database_engine", lambda: create_engine("sqlite://"))
-    for key, value in {
-        "ALLOWED_MODELS": "first, second", "WORKLOAD_NAMESPACE": "ml",
-        "DATASET_BUCKET": "datasets", "DATASET_PREFIX": "public/demo/",
-    }.items():
-        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(KubernetesAdapter, "from_settings", connect)
+    monkeypatch.setattr("ai_platform_api.service.create_database_engine",
+                        lambda settings: create_engine("sqlite://"))
+    settings = Settings(
+        database_url="postgresql://db.example/ai_platform", database_user="user",
+        database_password="secret", kubeconfig="/test/config", kube_context="test",
+        workload_image="trusted-image:test", workload_namespace="ml",
+        allowed_models=frozenset({"first", "second"}), dataset_bucket="datasets",
+        dataset_prefix="public/demo/", tenant="team-a",
+    )
 
     def forbidden(*args, **kwargs):
-        raise AssertionError("Configuration must not query SQL")
+        raise AssertionError("Building the service must not query SQL")
 
     monkeypatch.setattr(Engine, "connect", forbidden)
-    service = WorkloadService.from_env()
+    service = WorkloadService.from_settings(settings)
     try:
-        load.assert_called_once_with(".env")
-        connect.assert_called_once_with()
+        connect.assert_called_once_with(settings)
         assert service.kubernetes is kubernetes
-        assert service.policy.allowed_models == frozenset({"first", "second"})
-        assert service.policy.allowed_namespaces == frozenset({"ml"})
-        assert service.policy.dataset_locations == (("datasets", "public/demo/"),)
+        assert service.policy == settings.policy()
+        assert service.tenant == "team-a"
     finally:
         service.close()

@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ai-platform-api"
 version = "0.1.0"
-description = "Typed workload models and async adapters for the AI/ML platform"
+description = "Workload management API for the AI/ML platform (FastAPI, PostgreSQL, Kubernetes)"
 requires-python = ">=3.15"
 dependencies = [
     "pydantic==2.14.4",
@@ -31,12 +31,14 @@ dev = [
 where = ["src"]
 
 [tool.pytest.ini_options]
-# Discover tests when pytest is run from the repository root.
-testpaths = ["tests"]
+# Discover tests when pytest is run from the repository root. examples/ and labs/
+# keep their tests beside the code they exercise.
+testpaths = ["tests", "examples", "labs"]
 
 [tool.mypy]
-# Check source annotations; this configuration does not type-check the tests.
-files = ["src"]
+# Check the package, the lesson and the labs strictly; test files are not type-checked.
+files = ["src", "examples", "labs"]
+exclude = ['(^|/)test_[^/]*\.py$']
 strict = true
 
 [tool.fastapi]
